@@ -68,11 +68,14 @@ python3 -m http.server 8123 -d player
 
 Safari で `http://localhost:8123` を開きます。
 
-### GitHub Pages で公開する（iPhoneから使う場合の推奨）
+### GitHub Pages（公開済み・iPhoneからはこちらを使用）
 
-1. GitHub に公開リポジトリを作成し、このプロジェクトを push する（`.gitignore` により `output/`・zip・音声ファイルは除外されます）。
-2. リポジトリの Settings → Pages → 「Deploy from a branch」で branch を選び、フォルダを `/ (root)` にする。
-3. `https://<ユーザー名>.github.io/<リポジトリ名>/player/` がプレーヤーのURLになります。
+プレーヤーは以下のURLで公開済みです（2026-07-24、リポジトリ: `Atsushi0113/shunkan-eisakubun`）:
+
+**https://atsushi0113.github.io/shunkan-eisakubun/player/**
+
+プレーヤーのコードを変更した場合は、コミットして `git push` すれば数十秒〜数分で自動反映されます。
+（`.gitignore` により `output/`・zip・音声ファイルは除外され、公開されるのはコードのみです。）
 
 **重要**: 公開してよいのはプレーヤーのコードだけです。教材データ（動画由来の音声・書き起こし・和訳）は絶対にリポジトリに含めないでください。push 前に `git status` で zip や mp3 が含まれていないことを確認してください。
 
