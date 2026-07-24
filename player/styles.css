@@ -1,0 +1,367 @@
+/* styles.css — 瞬間英作文プレーヤー
+ * ライト基調・システムフォント・iPhone縦画面最適化。
+ * タップ領域は44px以上、下部コントロールは sticky + safe-area 対応。
+ */
+
+:root {
+  --bg: #f6f7f9;
+  --card-bg: #ffffff;
+  --text: #1c1c1e;
+  --text-sub: #6b7280;
+  --accent: #2563eb;
+  --accent-weak: #dbeafe; /* 現在文ハイライト（薄い青） */
+  --border: #e2e5ea;
+  --danger: #dc2626;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans",
+    "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button {
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--text);
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+button:active {
+  opacity: 0.7;
+}
+
+/* ---------- 共通ヘッダ ---------- */
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 12px;
+  padding-top: calc(10px + env(safe-area-inset-top));
+}
+
+.app-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* ---------- 教材一覧画面 ---------- */
+
+.list-main {
+  padding: 16px 12px;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+.import-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 700;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.import-button input[type="file"] {
+  display: none;
+}
+
+.import-status {
+  margin: 12px 4px 0;
+  color: var(--text-sub);
+  text-align: center;
+}
+
+.course-list {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.course-card {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px;
+}
+
+.course-open {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  border: none;
+  background: transparent;
+  padding: 8px;
+  min-width: 0;
+}
+
+.course-title {
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.course-meta {
+  font-size: 13px;
+  color: var(--text-sub);
+}
+
+.course-delete {
+  flex: none;
+  align-self: center;
+  color: var(--danger);
+  border-color: var(--border);
+  font-size: 14px;
+}
+
+.empty-message {
+  margin-top: 24px;
+  color: var(--text-sub);
+  text-align: center;
+  font-size: 14px;
+}
+
+/* ---------- 練習画面 ---------- */
+
+#screen-practice {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.practice-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-button {
+  flex: none;
+  font-size: 15px;
+}
+
+.practice-title {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.practice-pos {
+  flex: none;
+  font-size: 14px;
+  color: var(--text-sub);
+  min-width: 56px;
+  text-align: right;
+}
+
+/* ---------- 文リスト ---------- */
+
+.sentence-list {
+  flex: 1;
+  padding: 8px 0 16px;
+}
+
+.sentence-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 10px 12px;
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.sentence-row.current {
+  background: var(--accent-weak);
+}
+
+.sentence-no {
+  flex: none;
+  min-width: 32px;
+  text-align: right;
+  font-size: 13px;
+  color: var(--text-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.sentence-texts {
+  flex: 1;
+  min-width: 0;
+}
+
+.sentence-ja {
+  word-break: break-word;
+}
+
+.sentence-en {
+  display: none;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--text-sub);
+  word-break: break-word;
+}
+
+.sentence-list.show-en .sentence-en {
+  display: block;
+}
+
+.sentence-check {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+
+.sentence-check input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--accent);
+}
+
+/* ---------- 下部コントロール ---------- */
+
+.controls {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  background: var(--card-bg);
+  border-top: 1px solid var(--border);
+  padding: 10px 12px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
+}
+
+.transport {
+  display: flex;
+  gap: 8px;
+}
+
+.transport-button {
+  flex: 1;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 8px 4px;
+}
+
+.transport-button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.transport-button.primary.playing {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+.sub-controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.sub-button {
+  flex: 1;
+  font-size: 14px;
+  color: var(--text-sub);
+}
+
+.sub-button[aria-pressed="true"] {
+  background: var(--accent-weak);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ---------- 設定パネル ---------- */
+
+.settings-panel {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+}
+
+.setting-row {
+  padding: 6px 0;
+}
+
+.setting-label {
+  display: block;
+  font-size: 14px;
+  color: var(--text-sub);
+  margin-bottom: 4px;
+}
+
+.setting-row input[type="range"] {
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.setting-row.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.setting-row.toggle-row .setting-label {
+  margin-bottom: 0;
+  flex: 1;
+}
+
+.setting-checkbox {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  accent-color: var(--accent);
+}

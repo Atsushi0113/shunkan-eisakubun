@@ -1,0 +1,33 @@
+# 環境変数・シークレット
+.env
+.env.*
+*.key
+*.pem
+config.yaml
+
+# Claude Code ローカル設定
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# データ・キャッシュ
+*.db
+*.sqlite3
+data/
+
+# 本プロジェクト固有: 動画由来の教材データは絶対に公開しない
+output/
+downloads/
+*.zip
+*.mp3
+*.m4a
+*.wav

@@ -1,0 +1,9 @@
+# 瞬間英作文作成アプリ — 依存パッケージ（バージョン完全固定）
+# インストール: source ~/venvs/shunkan_eisakubun/bin/activate && pip install -r requirements.txt
+yt-dlp==2026.7.4
+mlx-whisper==0.4.3
+edge-tts==7.2.8
+customtkinter==6.0.0
+
+# 開発・テスト用
+pytest==9.1.1
