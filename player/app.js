@@ -532,6 +532,30 @@
     });
   }
 
+  function maybeDevImport() {
+    // 開発検証用: ?devimport=<同一オリジンの相対パス> を指定すると教材ZIPを自動インポートする
+    var dev;
+    try {
+      dev = new URLSearchParams(window.location.search).get("devimport");
+    } catch (e) { return; }
+    if (!dev) return;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(dev) || dev.indexOf("//") === 0) return; // 同一オリジンの相対パスのみ許可
+    importStatus.hidden = false;
+    fetch(dev).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.arrayBuffer();
+    }).then(function (buf) {
+      return dbImportZip(buf);
+    }).then(function (course) {
+      importStatus.hidden = true;
+      renderCourseList();
+      alert("devimport 成功: " + course.title);
+    }).catch(function (err) {
+      importStatus.hidden = true;
+      alert("devimport 失敗: " + messageOf(err));
+    });
+  }
+
   // ---------- 画面遷移 ----------
 
   function normalizeState(courseId, state) {
@@ -629,6 +653,7 @@
     btnBack.addEventListener("click", showListScreen);
 
     renderCourseList();
+    maybeDevImport();
     registerServiceWorker();
   }
 

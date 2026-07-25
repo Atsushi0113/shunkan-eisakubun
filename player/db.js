@@ -93,8 +93,57 @@
   function transactionDone(tx, errorMessage) {
     return new Promise((resolve, reject) => {
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(new Error(errorMessage));
-      tx.onabort = () => reject(new Error(errorMessage));
+      const fail = () => {
+        // 原因の DOMException 名を併記して診断可能にする
+        const cause = tx.error;
+        const detail = cause && cause.name
+          ? "（" + cause.name + (cause.message ? ": " + cause.message : "") + "）"
+          : "";
+        reject(new Error(errorMessage + detail));
+      };
+      tx.onerror = fail;
+      tx.onabort = fail;
+    });
+  }
+
+  /**
+   * ストレージ使用量・上限の概況テキストを返す（取得できない環境では空文字列）。
+   * @returns {Promise<string>} 例 "（ストレージ使用状況: 120MB / 950MB）"
+   */
+  async function storageInfoText() {
+    try {
+      if (navigator.storage && navigator.storage.estimate) {
+        const est = await navigator.storage.estimate();
+        if (est && typeof est.quota === "number" && est.quota > 0) {
+          const used = Math.round((est.usage || 0) / 1048576);
+          const quota = Math.round(est.quota / 1048576);
+          return "（ストレージ使用状況: " + used + "MB / " + quota + "MB）";
+        }
+      }
+    } catch (e) { /* noop */ }
+    return "";
+  }
+
+  /**
+   * 指定教材の音声レコードをすべて削除する（インポート途中失敗時の掃除用）。
+   * @param {IDBDatabase} db オープン済みDB
+   * @param {string} courseId 教材ID
+   * @returns {Promise<void>} 削除完了で resolve
+   */
+  function deleteAudioOfCourse(db, courseId) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("audio", "readwrite");
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error || new Error("audio cleanup aborted"));
+      const range = IDBKeyRange.bound([courseId], [courseId, []]);
+      const req = tx.objectStore("audio").openCursor(range);
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (cursor) {
+          cursor.delete();
+          cursor.continue();
+        }
+      };
     });
   }
 
@@ -222,20 +271,48 @@
       audioNames.add(s.ja_audio);
     }
 
+    // iOSでのデータ退避を抑えるため、永続ストレージを要求しておく（拒否されても続行）
+    try {
+      if (navigator.storage && navigator.storage.persist) {
+        await navigator.storage.persist();
+      }
+    } catch (e) { /* noop */ }
+
     const db = await openDB();
-    const tx = db.transaction(["courses", "audio"], "readwrite");
-    const done = transactionDone(
-      tx,
-      "教材の保存に失敗しました。端末のストレージ空き容量を確認してください。"
-    );
-    tx.objectStore("courses").put(course);
-    const audioStore = tx.objectStore("audio");
-    for (const name of audioNames) {
-      const blob = new Blob([files.get(name)], { type: "audio/mpeg" });
-      audioStore.put({ courseId: course.id, name: name, blob: blob });
+    const nameList = Array.from(audioNames);
+    // iOS Safari は大量のレコードを単一トランザクションで書き込むと空き容量が
+    // あっても QuotaExceededError で失敗することがあるため、チャンク分割して保存する。
+    const CHUNK_SIZE = 40;
+    try {
+      for (let i = 0; i < nameList.length; i += CHUNK_SIZE) {
+        const chunk = nameList.slice(i, i + CHUNK_SIZE);
+        const tx = db.transaction("audio", "readwrite");
+        const done = transactionDone(tx, "教材の保存に失敗しました。");
+        const audioStore = tx.objectStore("audio");
+        for (const name of chunk) {
+          // subarray のまま構造化複製すると ZIP 全体のバッファごと保存されるため、
+          // 必ず slice() でそのファイル分だけの独立バッファにコピーする。
+          // Blob 保存は WebKit の IndexedDB で不安定なため ArrayBuffer で保存する。
+          const data = files.get(name).slice().buffer;
+          audioStore.put({ courseId: course.id, name: name, data: data });
+        }
+        await done;
+      }
+      // 全音声の保存が完了してから教材本体を書き込む
+      // （途中失敗した教材が一覧に現れないようにするため）
+      const tx = db.transaction("courses", "readwrite");
+      const done = transactionDone(tx, "教材の保存に失敗しました。");
+      tx.objectStore("courses").put(course);
+      await done;
+      return course;
+    } catch (err) {
+      // 途中まで書き込んだ音声を掃除してからエラーを通知する
+      try {
+        await deleteAudioOfCourse(db, course.id);
+      } catch (cleanupErr) { /* noop */ }
+      const info = await storageInfoText();
+      throw new Error((err && err.message ? err.message : String(err)) + info);
     }
-    await done; // トランザクション完了(oncomplete)を待ってから resolve
-    return course;
   }
 
   /**
@@ -291,10 +368,19 @@
       tx.objectStore("audio").get([courseId, name]),
       "音声データの取得に失敗しました。"
     );
-    if (record === undefined || !(record.blob instanceof Blob)) {
+    if (record === undefined) {
       throw new Error("音声データが見つかりません: " + name);
     }
-    return URL.createObjectURL(record.blob);
+    // 新形式(data: ArrayBuffer)と旧形式(blob: Blob)の両方に対応する
+    let blob;
+    if (record.blob instanceof Blob) {
+      blob = record.blob;
+    } else if (record.data instanceof ArrayBuffer) {
+      blob = new Blob([record.data], { type: "audio/mpeg" });
+    } else {
+      throw new Error("音声データの形式が不正です: " + name);
+    }
+    return URL.createObjectURL(blob);
   }
 
   /**

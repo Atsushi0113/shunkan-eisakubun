@@ -172,7 +172,7 @@ UIは全て日本語。iPhone Safari（縦画面）最適化。外部CDN読み�
 ```js
 // IndexedDB名 "shunkan_player" version 1。objectStore:
 //   "courses": keyPath "id"  → {id, title, source_url, created_at, imported_at, sentences:[{no,en,ja,en_audio,ja_audio}]}
-//   "audio":   keyPath ["courseId","name"] → {courseId, name, blob}   // blob: audio/mpeg の Blob
+//   "audio":   keyPath ["courseId","name"] → {courseId, name, data}   // data: ArrayBuffer(音声バイナリ)。旧形式 {blob: Blob} も読み取り互換
 //   "state":   keyPath "courseId" → {courseId, selected:[no...], lastNo, settings:{pauseSec, rate, showEn, selectedOnly}}
 // グローバルAPI（全て Promise を返す）:
 //   dbImportZip(arrayBuffer) -> course   // manifest.json をパース・検証して保存。id は crypto.randomUUID()

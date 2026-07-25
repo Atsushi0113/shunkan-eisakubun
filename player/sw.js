@@ -8,7 +8,7 @@
 
 "use strict";
 
-var CACHE_NAME = "shell-v2";
+var CACHE_NAME = "shell-v3";
 
 var SHELL_ASSETS = [
   "./",
@@ -22,11 +22,13 @@ var SHELL_ASSETS = [
   "./icons/icon-512.png"
 ];
 
-/* install: アプリ殻を一括キャッシュ */
+/* install: アプリ殻を一括キャッシュし、待機せず即時有効化する */
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
       return cache.addAll(SHELL_ASSETS);
+    }).then(function () {
+      return self.skipWaiting();
     })
   );
 });
